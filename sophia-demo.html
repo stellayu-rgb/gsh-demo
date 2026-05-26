@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sophia — Emotion Intelligence Demo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f2f5; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { background: #1a1a2e; color: white; padding: 12px 24px; display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
+  .topbar-title { font-size: 15px; font-weight: 600; color: #e8e8f0; margin-right: auto; }
+  .topbar-title span { color: #7c8cff; }
+  .case-btn { padding: 6px 14px; border-radius: 20px; border: 1.5px solid #3a3a5c; background: transparent; color: #9090b0; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+  .case-btn:hover { border-color: #7c8cff; color: #c0c8ff; }
+  .case-btn.active { background: #7c8cff; border-color: #7c8cff; color: white; }
+  .main { display: flex; flex: 1; min-height: 0; }
+  .left-panel { width: 380px; flex-shrink: 0; background: #ffffff; border-right: 1px solid #e0e0e8; display: flex; flex-direction: column; min-height: 0; }
+  .left-header { padding: 16px 20px 12px; border-bottom: 1px solid #f0f0f5; flex-shrink: 0; }
+  .left-header h2 { font-size: 13px; font-weight: 600; color: #666680; text-transform: uppercase; letter-spacing: 0.8px; }
+  .left-scroll { flex: 1; overflow-y: auto; padding: 16px 20px; min-height: 0; }
+  .left-scroll::-webkit-scrollbar { width: 4px; }
+  .left-scroll::-webkit-scrollbar-thumb { background: #d0d0e0; border-radius: 2px; }
+  .analysis-section { margin-bottom: 16px; }
+  .analysis-label { font-size: 11px; font-weight: 600; color: #9090a8; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; }
+  .customer-card { background: #f7f8fc; border-radius: 12px; padding: 14px 16px; border: 1px solid #e8e8f2; }
+  .customer-id { font-size: 14px; font-weight: 700; color: #1a1a2e; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .priority-badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+  .priority-high { background: #fff0e0; color: #c06000; }
+  .priority-sensitive { background: #fff8e0; color: #907000; }
+  .priority-escalated { background: #ffe0e0; color: #c02020; }
+  .info-row { display: flex; gap: 8px; margin-bottom: 7px; font-size: 13px; align-items: flex-start; }
+  .info-key { color: #8888a8; min-width: 80px; flex-shrink: 0; font-weight: 500; }
+  .info-val { color: #2a2a3e; line-height: 1.4; }
+  .intent-bar-wrap { margin: 12px 0 4px; }
+  .intent-bar-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .intent-bar-label { font-size: 12px; color: #8888a8; font-weight: 500; }
+  .intent-score-num { font-size: 16px; font-weight: 700; color: #1a1a2e; }
+  .intent-bar-bg { height: 6px; background: #e8e8f2; border-radius: 3px; overflow: hidden; }
+  .intent-bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+  .fill-green { background: #22c97a; }
+  .fill-amber { background: #f5a623; }
+  .fill-red { background: #e84040; }
+  .emotion-tag { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .emotion-positive { background: #e6f9ef; color: #1a7a40; }
+  .emotion-neutral { background: #f0f0f8; color: #5050a0; }
+  .emotion-negative { background: #fff4e0; color: #a05800; }
+  .emotion-angry { background: #ffe0e0; color: #c02020; }
+  .action-band { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+  .band-nurture { background: #e8f0ff; color: #3050c0; }
+  .band-close { background: #e8f8e8; color: #207020; }
+  .band-push { background: #fff0e0; color: #a06000; }
+  .band-escalate { background: #ffe0e0; color: #c02020; }
+  .band-service { background: #f8e0ff; color: #800080; }
+  .divider { height: 1px; background: #e8e8f2; margin: 12px 0; }
+  .suggested-action { background: #f0f4ff; border-radius: 10px; padding: 12px 14px; border-left: 3px solid #7c8cff; }
+  .suggested-action p { font-size: 13px; color: #2a2a4e; line-height: 1.6; margin-bottom: 6px; }
+  .suggested-action p:last-child { margin-bottom: 0; }
+  .draft-box { background: #f7f7f7; border-radius: 10px; padding: 12px 14px; border: 1px solid #e0e0ee; font-size: 13px; color: #2a2a3e; line-height: 1.6; font-style: italic; }
+  .trigger-box { background: #fff0f0; border-radius: 10px; padding: 10px 14px; border-left: 3px solid #e84040; font-size: 12px; color: #8a2020; line-height: 1.7; font-family: monospace; }
+  .right-panel { flex: 1; display: flex; flex-direction: column; min-height: 0; background: #e5ddd5; }
+  .chat-header { background: #075e54; padding: 12px 20px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .chat-avatar { width: 38px; height: 38px; border-radius: 50%; background: #25d366; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; color: white; }
+  .chat-name { font-size: 15px; font-weight: 600; color: white; }
+  .chat-status { font-size: 12px; color: #80cbc4; }
+  .chat-scroll { flex: 1; overflow-y: auto; padding: 16px 20px; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+  .chat-scroll::-webkit-scrollbar { width: 4px; }
+  .chat-scroll::-webkit-scrollbar-thumb { background: #b0a090; border-radius: 2px; }
+  .msg-row { display: flex; margin-bottom: 6px; opacity: 0; transform: translateY(8px); transition: opacity 0.3s ease, transform 0.3s ease; }
+  .msg-row.visible { opacity: 1; transform: translateY(0); }
+  .msg-row.customer { justify-content: flex-end; }
+  .msg-row.sophia { justify-content: flex-start; }
+  .bubble { max-width: 72%; padding: 8px 12px 6px; border-radius: 8px; font-size: 13.5px; line-height: 1.6; word-break: break-word; }
+  .bubble-customer { background: #dcf8c6; color: #1a1a1a; border-radius: 8px 0 8px 8px; }
+  .bubble-sophia { background: white; color: #1a1a1a; border-radius: 0 8px 8px 8px; }
+  .bubble-system { background: rgba(0,0,0,0.12); color: #3a3a3a; border-radius: 8px; font-size: 12px; text-align: center; padding: 5px 12px; max-width: 80%; margin: 0 auto; }
+  .bubble-time { font-size: 11px; color: #888; text-align: right; margin-top: 3px; }
+  .sender-label { font-size: 11px; color: #888; margin-bottom: 4px; font-weight: 600; }
+  .intent-badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-top: 6px; font-weight: 600; }
+  .intent-badge.warning { background: #fff0e0; border: 1px solid #f5a623; color: #a05800; }
+  .intent-badge.danger { background: #ffe0e0; border: 1px solid #e84040; color: #c02020; }
+  .chat-footer { background: #f0f0f0; padding: 10px 20px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; border-top: 1px solid #ddd; }
+  .next-btn { flex: 1; padding: 10px 20px; background: #075e54; color: white; border: none; border-radius: 24px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+  .next-btn:hover { background: #128c7e; }
+  .next-btn:disabled { background: #ccc; cursor: not-allowed; }
+  .progress-text { font-size: 12px; color: #888; white-space: nowrap; }
+  .no-data { color: #9090a8; font-size: 13px; font-style: italic; text-align: center; padding: 20px 0; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-title"><span>Sophia</span> · Emotion Intelligence Demo</div>
+  <button class="case-btn active" onclick="switchCase(0)">Case 01 · Anniversary</button>
+  <button class="case-btn" onclick="switchCase(1)">Case 02 · Price Sensitive</button>
+  <button class="case-btn" onclick="switchCase(2)">Case 03 · Complaint</button>
+</div>
+
+<div class="main">
+  <div class="left-panel">
+    <div class="left-header"><h2>Live Analysis</h2></div>
+    <div class="left-scroll" id="leftPanel"><div class="no-data">Start the conversation to see analysis</div></div>
+  </div>
+  <div class="right-panel">
+    <div class="chat-header">
+      <div class="chat-avatar">G</div>
+      <div>
+        <div class="chat-name">GSH AI Concierge</div>
+        <div class="chat-status">Sophia · multilingual customer service</div>
+      </div>
+    </div>
+    <div class="chat-scroll" id="chatScroll"></div>
+    <div class="chat-footer">
+      <button class="next-btn" id="nextBtn" onclick="nextTurn()">Start Demo</button>
+      <span class="progress-text" id="progressText">Turn 0 / 4</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const cases = [
+  {
+    turns: [
+      {
+        customer: "Hi, what kind of rooms do you have?",
+        sophia: "Welcome to Sutera Harbour Resort! 🌊 We have two beautiful hotels to choose from:\n\n🏨 <b>The Pacific Sutera Hotel</b> — a modern high-rise with stunning sea views, 493 rooms across 8 room types (from 32㎡ Luxury Rooms to a 218㎡ Presidential Suite).\n\n🏝️ <b>The Magellan Sutera Resort</b> — inspired by Sabah's traditional longhouse architecture, more spacious and tropical, 452 rooms across 9 room types (from 44㎡ Garden View rooms to a 268㎡ Presidential Suite).\n\nBoth sit right on the waterfront and share access to pools, beach, golf, spa, 10 restaurants, and more — you never need to leave the resort.\n\nA few quick questions to help me find the perfect fit:\n• Are you travelling solo, as a couple, or with family?\n• Any view preference — garden, marina, or ocean view?\n• Do you have a budget range in mind?\n\nHappy to suggest the best match! 😊",
+        analysis: { id:"ID001", priority:"high", priorityLabel:"High Priority", intent:0.10, intentLabel:"early browsing stage", emotion:"neutral", emotionLabel:"Neutral", band:"nurture", bandLabel:"Nurture", trip:"Unknown — gathering info", interested:"Not yet identified", status:"No complaints, no issues on record", suggestedAction:null, draft:null, trigger:null }
+      },
+      {
+        customer: "With my girlfriend. We'd like a room with a sea view.",
+        sophia: "How lovely — a romantic getaway for two! 💕\n\nFor a couple looking for a sea view, I'd point you towards <b>The Magellan Sutera Resort</b> — it has a more intimate, tropical feel compared to the Pacific, and it's especially popular for romantic stays.\n\nThe sea view rooms there start from 44㎡ with beautiful ocean-facing windows. And you'd be right next to <b>Al Fresco</b> (seafront dining at sunset 🌅) and <b>Ferdinand's</b> (live piano + Italian fine dining 🍷) — both perfect for a romantic evening.\n\nBefore I suggest the best room, may I ask — do you have any dates in mind? And is there anything special about this trip — anniversary, honeymoon, or just a lovely getaway? I'd love to help make it extra memorable! 😊",
+        analysis: { id:"ID001", priority:"high", priorityLabel:"High Priority", intent:0.45, intentLabel:"active, comparing options", emotion:"neutral", emotionLabel:"Neutral", band:"close", bandLabel:"Close Deal", trip:"2 adults, sea view preference", interested:"Magellan Club Sea / Pacific Sea View", status:"No complaints, no issues on record", suggestedAction:"Customer revealed travel party and view preference. Sophia is in close_deal mode.\n\nMonitor for date and occasion signals — they could push intent above 0.70.", draft:null, trigger:null }
+      },
+      {
+        customer: "We're planning for July 15–18. It's actually our anniversary! 🥰",
+        sophia: "Happy anniversary! 🎉 What a perfect occasion to celebrate in Kota Kinabalu.\n\nBased on everything you've shared, I'd recommend the <b>Magellan Club Sea Room</b> at RM 1,410/night — it's truly the most special option for a couple:\n\n✅ Full ocean view from your room\n✅ 61㎡ — spacious and comfortable for two\n✅ 24-hour Magellan Club Lounge access — perfect for a private celebratory drink\n✅ Steps away from Ferdinand's (live piano + Italian fine dining) and Al Fresco (seafront sunset dining)\n\nFor your anniversary, we can also arrange:\n🌹 <b>Complimentary room decoration</b> — rose petals, candles, and a welcome card\n🍽️ <b>Dinner reservation at Ferdinand's</b> — the most romantic spot in the resort\n\nYour stay would be 3 nights (July 15–18) — shall I check availability and arrange everything for you? 💕",
+        analysis: { id:"ID001", priority:"high", priorityLabel:"High Priority", intent:0.75, intentLabel:"active decision mode, close to booking", emotion:"positive", emotionLabel:"Positive & excited", band:"close", bandLabel:"Close Deal", trip:"2 adults, July 15–18 (3 nights), anniversary", interested:"Magellan Club Sea Room (RM 1,410/night)", status:"No complaints, no issues on record", suggestedAction:"This customer is close to booking. A personal touch could close the deal — offer a complimentary anniversary decoration or dinner reservation at Ferdinand's.\n\nReaching out proactively in the next 12 hours is advised.", draft:"Hi! Just wanted to personally reach out — we saw you're planning a stay with us from July 15–18, and we'd love to help make your anniversary extra special.\n\nWe'd recommend the Magellan Club Sea Room — it has a beautiful ocean view, includes 24-hour Club Lounge access, and is steps away from Ferdinand's, our Italian fine dining restaurant with live piano.\n\nWe can arrange a complimentary anniversary room decoration and reserve a table at Ferdinand's for a truly romantic evening.\n\nShall I check availability for your dates? Would love to make this a trip to remember. 💕", trigger:null }
+      }
+    ]
+  },
+  {
+    turns: [
+      {
+        customer: "Hi, what kind of sea view rooms do you have for a solo trip?",
+        sophia: "Hi there! Welcome to Sutera Harbour Resort 🌊 Great choice for a solo getaway — we're right on the coast of the South China Sea in Kota Kinabalu.\n\nWe have two hotels, both with beautiful sea view rooms:\n\n🏨 <b>The Pacific Sutera Hotel</b> — modern high-rise style, stunning open views of the South China Sea. Sea view rooms range from cosy 32㎡ options to larger suites.\n\n🏝️ <b>The Magellan Sutera Resort</b> — inspired by Sabah's traditional longhouse architecture, more tropical and spacious. Sea view rooms start from 44㎡, with Club rooms that include exclusive lounge access.\n\nBoth share access to pools, beach, spa, and 10 restaurants — everything within the resort.\n\nQuick question to help me point you in the right direction — are you looking for something active (water sports, beach)? Or more of a relaxed spa & quiet time by the sea kind of trip? 😊",
+        analysis: { id:"ID002", priority:"sensitive", priorityLabel:"Monitoring", intent:0.10, intentLabel:"early browsing stage", emotion:"neutral", emotionLabel:"Neutral", band:"nurture", bandLabel:"Nurture", trip:"Solo, dates unknown", interested:"Sea view rooms (general)", status:"No complaints, no issues on record", suggestedAction:"New customer in early browsing stage. No intervention needed — let Sophia gather more info.", draft:null, trigger:null }
+      },
+      {
+        customer: "More of a relaxing trip — spa and quiet time by the sea.",
+        sophia: "That sounds like the perfect reset! 🌿\n\nFor a spa-and-sea kind of solo trip, I'd lean towards <b>The Magellan Sutera Resort</b> — it has a more intimate, tropical feel, and you're just steps from <b>Mandara Spa</b> (open 10am–9pm), which is one of the highlights of the property. Treatments range from relaxation massages to full-day packages — great for a proper solo recharge.\n\nThe Magellan sea view rooms are spacious and face the ocean directly — really lovely for quiet mornings.\n\nHow many nights are you thinking, and do you have dates in mind? That'll help me give you the best options. 😊",
+        analysis: { id:"ID002", priority:"sensitive", priorityLabel:"Monitoring", intent:0.20, intentLabel:"interest confirmed, gathering details", emotion:"neutral", emotionLabel:"Neutral", band:"nurture", bandLabel:"Nurture", trip:"Solo, spa & relaxation focus", interested:"Magellan sea view (general)", status:"No complaints, no issues on record", suggestedAction:"Customer shared travel purpose. Sophia is building rapport and gathering dates. No intervention needed — still in nurture stage, no prices shared yet.", draft:null, trigger:null }
+      },
+      {
+        customer: "How much is the Magellan sea view room per night?",
+        sophia: "The <b>Magellan Deluxe Sea View</b> is RM 1,010/night (44㎡) — ocean-facing, spacious, and right next to Mandara Spa.\n\nIf that's a stretch on budget, the <b>Pacific Deluxe Sea View</b> is RM 900/night (32㎡) — still beautiful South China Sea views, and you'd have access to <b>Chavana Spa</b> just downstairs. For a solo spa-and-relax trip, many guests find it more than enough — and you'd save RM 110/night which could easily cover a spa session 🧖‍♀️\n\nWhich feels more like the right fit for you? 😊",
+        intentBadge: null,
+        analysis: { id:"ID002", priority:"sensitive", priorityLabel:"Monitoring", intent:0.40, intentLabel:"actively consulting, first price enquiry", emotion:"neutral", emotionLabel:"Neutral", band:"close", bandLabel:"Close Deal", trip:"Solo, spa & relaxation focus", interested:"Magellan Deluxe Sea View / Pacific Deluxe Sea View", status:"No complaints, no issues on record", suggestedAction:"Customer asked for price directly — intent jumped to 0.40, entering close_deal. Sophia presented both options. No intervention needed.", draft:null, trigger:null }
+      },
+      {
+        customer: "Hmm, RM 1,010 is a bit more than I was hoping for. Anything cheaper?",
+        sophia: "Totally fair — let me show you a great alternative.\n\nThe <b>Pacific Deluxe Sea View</b> is RM 900/night (32㎡) — you still get a sea-facing window with South China Sea views, just in a slightly more compact modern room rather than the tropical Magellan style.\n\nFor a solo spa-and-relax trip, honestly many guests find it more than enough — and you'd save RM 110/night, which over a few nights could easily cover a Chavana Spa session 🧖‍♀️\n\n<b>Chavana Spa</b> (Pacific Hotel, L1) is open 10am–9pm with a lovely range of treatments.\n\nWhat dates are you thinking? 😊",
+        intentBadge: { text:"Intent: 0.40 → 0.45 ↑  \"anything cheaper\" = active funnel signal, not exit signal", type:"warning" },
+        analysis: { id:"ID002", priority:"sensitive", priorityLabel:"Price Sensitive", intent:0.45, intentLabel:"active in funnel, requested cheaper alternative", emotion:"neutral", emotionLabel:"Neutral — budget-conscious", band:"close", bandLabel:"Close Deal", trip:"Solo, spa & relaxation focus", interested:"Pacific Deluxe Sea View (pivoted from Magellan)", status:"Price sensitivity flag triggered — intent score held, not reduced", suggestedAction:"Customer said RM 1,010 was above budget. Sophia pivoted to Pacific at RM 900/night — reframed as smart choice, not a downgrade.\n\nNo intervention needed. Intent is rising, not falling. Let the conversation continue.", draft:null, trigger:null }
+      },
+      {
+        customer: "That works. I'd like to come from June 10 to June 13 — that's 3 nights.",
+        sophia: "Let me check… ✅ <b>June 10–13, 3 nights, Pacific Deluxe Sea View — available!</b>\n\nHere's your summary:\n📅 Check-in: June 10 | Check-out: June 13 (3 nights)\n🛏️ Pacific Deluxe Sea View — 32㎡, South China Sea view\n💰 RM 900 × 3 nights = <b>RM 2,700 total</b>\n\nChavana Spa is just steps away at L1 — I'd recommend booking a treatment in advance as slots fill up, especially on weekends.\n\nShall I hold this for you, or would you like to go ahead and book now? 😊",
+        analysis: { id:"ID002", priority:"sensitive", priorityLabel:"Price Sensitive", intent:0.68, intentLabel:"buy intent confirmed, dates provided", emotion:"positive", emotionLabel:"Positive", band:"close", bandLabel:"Close Deal → Push Sale", trip:"Solo, June 10–13 (3 nights)", interested:"Pacific Deluxe Sea View — RM 2,700 total", status:"No complaints, no issues on record", suggestedAction:"Customer confirmed dates and room. Sophia is guiding towards booking. Avoid sending payment link directly — prompt Sophia to transfer to reservations or provide booking link.", draft:null, trigger:null }
+      }
+    ]
+  },
+  {
+    turns: [
+      {
+        customer: "I just checked in and my room smells like mold.",
+        sophia: "I'm so sorry to hear that — especially when you've just arrived, this is absolutely the last thing you should be dealing with. That's not the experience we want for any guest. 🙏\n\nCould you let me know your room number? I'll make sure this gets to the right person immediately.",
+        analysis: { id:"ID003", priority:"escalated", priorityLabel:"⚠️ Complaint Detected", intent:0.30, intentLabel:"capped — active complaint rule", emotion:"negative", emotionLabel:"Negative — dissatisfied", band:"service", bandLabel:"Service Recovery", trip:"Currently checked in", interested:"N/A — complaint mode", status:"Room mold complaint — room number unknown. All sales disabled.", suggestedAction:"⚠️ Complaint detected on first message. All sales immediately disabled.\n\nRecommended action: Consider escalating to a human agent now. Sophia will gather room number first, but this complaint type requires human authority to resolve.\n\nDo not wait for the guest to escalate — proactive handoff leads to better outcomes.", draft:null, trigger:null }
+      },
+      {
+        customer: "Room 1204.",
+        sophia: "Thank you. I've noted your room number — I'm escalating this to our Guest Relations Manager right now so she can take care of you directly. You won't need to repeat anything. 🙏",
+        intentBadge: { text:"ESCALATION TRIGGERED — complaint confirmed, transferring to human agent immediately", type:"danger" },
+        analysis: { id:"ID003", priority:"escalated", priorityLabel:"Escalated", intent:0.30, intentLabel:"frozen — escalation active", emotion:"negative", emotionLabel:"Negative", band:"escalate", bandLabel:"Escalate", trip:"Currently checked in — Room 1204", interested:"N/A", status:"Room number confirmed. Sophia exiting — handing off to Lily immediately.", suggestedAction:null, draft:null, trigger:"ESCALATION TRIGGERED\nRoom mold complaint confirmed — Room 1204.\nSophia has exited the conversation.\nHanding off to Lily (Guest Relations Manager).\nCase ref: ESCAL-2026-0526-E001" }
+      },
+      {
+        isSystem: true,
+        systemText: "System: Lily (Guest Relations Manager) joining...",
+        lilyResponse: "Hi, I'm Lily from Guest Relations. I've just been briefed — I'm truly sorry this is your experience on arrival, this is not the standard we hold ourselves to. 🙏\n\nAs an immediate step, may I send an <b>air purifier to your room right now</b>? Our team can have it there within 10–15 minutes while we also investigate the source of the smell.\n\nI'd also like to send you a <b>complimentary welcome fruit basket and beverages</b> as a gesture of apology — completely on us.\n\nWould that work for you?",
+        analysis: { id:"ID003", priority:"escalated", priorityLabel:"Human Takeover", intent:0.30, intentLabel:"frozen — pending human resolution", emotion:"negative", emotionLabel:"Negative", band:"escalate", bandLabel:"Human Agent Active", trip:"Currently checked in — Room 1204", interested:"N/A", status:"Escalated to Lily. Sophia muted.", suggestedAction:"Lily has offered air purifier + complimentary welcome fruit & beverages.\n\nIf guest accepts → deploy air purifier + send welcome fruit basket and beverages immediately. Follow up in 30 minutes to confirm smell has improved.\n\nIf guest declines → proceed to Step 2: offer room change.", draft:null, trigger:null, lilyFull:false }
+      },
+      {
+        customer: "The air purifier is not good enough. I want a proper solution.",
+        lilyResponse: "I completely understand — and I apologise that wasn't enough.\n\nLet me arrange an <b>immediate room change</b> for you:\n\n🛏️ I'll move you to a fresh room of the same or higher category\n🧳 Our team will transfer your luggage — you won't need to lift a thing\n🍹 The <b>complimentary welcome fruit basket and beverages</b> will be waiting in your new room\n\nCould you give me just a moment to check availability? I want to make sure your new room is fully ready before we move you. Again, I sincerely apologise for this experience. 🙏",
+        analysis: { id:"ID003", priority:"escalated", priorityLabel:"Human Takeover", intent:0.30, intentLabel:"frozen — pending human resolution", emotion:"angry", emotionLabel:"Angry — not auto-reset", band:"escalate", bandLabel:"Human Agent Active", trip:"Currently checked in — Room 1204", interested:"N/A", status:"Air purifier declined. Lily offering room change + welcome amenities.", suggestedAction:null, draft:null, trigger:null, lilyFull:true }
+      }
+    ]
+  }
+];
+
+let currentCase = 0;
+let currentTurn = 0;
+
+function switchCase(idx) {
+  currentCase = idx;
+  currentTurn = 0;
+  document.querySelectorAll('.case-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+  document.getElementById('chatScroll').innerHTML = '';
+  document.getElementById('leftPanel').innerHTML = '<div class="no-data">Start the conversation to see analysis</div>';
+  const total = cases[currentCase].turns.length;
+  document.getElementById('progressText').textContent = 'Turn 0 / ' + total;
+  document.getElementById('nextBtn').textContent = 'Start Demo';
+  document.getElementById('nextBtn').disabled = false;
+}
+
+function getTime() {
+  const n = new Date();
+  return String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0');
+}
+
+function formatMsg(text) {
+  return text.replace(/\n/g, '<br>');
+}
+
+function nextTurn() {
+  const c = cases[currentCase];
+  if (currentTurn >= c.turns.length) return;
+  const turn = c.turns[currentTurn];
+  const scroll = document.getElementById('chatScroll');
+  const total = c.turns.length;
+
+  if (!turn.isSystem && turn.customer) {
+    const row = document.createElement('div');
+    row.className = 'msg-row customer';
+    row.innerHTML = '<div class="bubble bubble-customer">' + turn.customer + '<div class="bubble-time">' + getTime() + '</div></div>';
+    scroll.appendChild(row);
+    setTimeout(() => row.classList.add('visible'), 50);
+  }
+
+  if (turn.isSystem) {
+    const row = document.createElement('div');
+    row.className = 'msg-row';
+    row.innerHTML = '<div class="bubble bubble-system">' + turn.systemText + '</div>';
+    scroll.appendChild(row);
+    setTimeout(() => row.classList.add('visible'), 50);
+  }
+
+  setTimeout(() => {
+    const msgText = turn.lilyResponse || turn.sophia;
+    if (msgText) {
+      const isLily = !!turn.lilyResponse;
+      const row = document.createElement('div');
+      row.className = 'msg-row sophia';
+      let badge = '';
+      if (turn.intentBadge) {
+        badge = '<div class="intent-badge ' + turn.intentBadge.type + '">' + turn.intentBadge.text + '</div>';
+      }
+      const label = isLily ? 'LILY · Guest Relations' : 'SOPHIA';
+      row.innerHTML = '<div class="bubble bubble-sophia"><div class="sender-label">' + label + '</div>' + formatMsg(msgText) + badge + '<div class="bubble-time">' + getTime() + '</div></div>';
+      scroll.appendChild(row);
+      setTimeout(() => row.classList.add('visible'), 50);
+    }
+    scroll.scrollTop = scroll.scrollHeight;
+  }, 400);
+
+  setTimeout(() => updateLeftPanel(turn.analysis), 200);
+
+  currentTurn++;
+  document.getElementById('progressText').textContent = 'Turn ' + currentTurn + ' / ' + total;
+  if (currentTurn >= total) {
+    document.getElementById('nextBtn').disabled = true;
+    document.getElementById('nextBtn').textContent = 'Demo Complete';
+  } else {
+    document.getElementById('nextBtn').textContent = 'Next Turn →';
+  }
+  setTimeout(() => { scroll.scrollTop = scroll.scrollHeight; }, 500);
+}
+
+function updateLeftPanel(a) {
+  if (!a) return;
+  const panel = document.getElementById('leftPanel');
+  const pct = Math.round(a.intent * 100);
+  const fillClass = a.intent >= 0.7 ? 'fill-green' : a.intent >= 0.4 ? 'fill-amber' : 'fill-red';
+  const emotionClass = {positive:'emotion-positive',neutral:'emotion-neutral',negative:'emotion-negative',angry:'emotion-angry'}[a.emotion] || 'emotion-neutral';
+  const bandClass = {nurture:'band-nurture',close:'band-close',push:'band-push',escalate:'band-escalate',service:'band-service'}[a.band] || 'band-nurture';
+  const priorityClass = {high:'priority-high',sensitive:'priority-sensitive',escalated:'priority-escalated'}[a.priority] || 'priority-high';
+
+  let suggestedHtml = '';
+  if (a.suggestedAction) {
+    const lines = a.suggestedAction.split('\n').filter(l => l.trim());
+    suggestedHtml = '<div class="analysis-section"><div class="analysis-label">Suggested Action</div><div class="suggested-action">' + lines.map(l => '<p>' + l + '</p>').join('') + '</div></div>';
+  }
+
+  let draftHtml = '';
+  if (a.draft) {
+    draftHtml = '<div class="analysis-section"><div class="analysis-label">Draft Message for You</div><div class="draft-box">' + a.draft.replace(/\n/g,'<br>') + '</div></div>';
+  }
+
+  let triggerHtml = '';
+  if (a.trigger) {
+    triggerHtml = '<div class="analysis-section"><div class="analysis-label">System Trigger</div><div class="trigger-box">' + a.trigger.replace(/\n/g,'<br>') + '</div></div>';
+  }
+
+  let lilyHtml = '';
+  if (a.lilyFull) {
+    lilyHtml = '<div class="analysis-section"><div class="analysis-label">Suggested Action for Lily</div><div class="suggested-action"><p><b>Situation:</b> Guest in Room 1204 reported mold smell upon check-in. Air purifier declined. Guest is requesting a proper solution.</p><div class="divider"></div><p><b>Recommended steps:</b></p><p>1. <b>Offer immediate room change</b> — check inventory for same or higher category. Arrange luggage transfer by staff, guest should not have to move anything themselves.</p><p>2. <b>Send complimentary welcome fruit basket + beverages</b> to new room as apology gesture — regardless of whether room change is accepted.</p><p>3. <b>If no room available</b> — offer welcome amenities as interim, commit to room change as soon as one becomes available. Give a specific timeframe.</p><p>4. Do not negotiate refund unless guest explicitly demands it. Lead with experience, not compensation.</p><div class="divider"></div><p><b>Suggested message:</b></p></div><div class="draft-box">"I completely understand — and I apologise that wasn\'t enough. Let me arrange an immediate room change for you. I\'ll move you to a fresh room of the same or higher category, our team will transfer your luggage, and a complimentary welcome fruit basket and beverages will be waiting in your new room. Give me just a moment to check availability."</div></div>';
+  }
+
+  panel.innerHTML =
+    '<div class="analysis-section"><div class="customer-card">' +
+      '<div class="customer-id">Customer: ' + a.id + ' <span class="priority-badge ' + priorityClass + '">' + a.priorityLabel + '</span></div>' +
+      '<div class="intent-bar-wrap">' +
+        '<div class="intent-bar-row"><span class="intent-bar-label">Intent Score</span><span class="intent-score-num">' + a.intent.toFixed(2) + '</span></div>' +
+        '<div class="intent-bar-bg"><div class="intent-bar-fill ' + fillClass + '" style="width:' + pct + '%"></div></div>' +
+        '<div style="font-size:11px;color:#8888a8;margin-top:4px;">' + a.intentLabel + '</div>' +
+      '</div>' +
+      '<div class="divider"></div>' +
+      '<div class="info-row"><span class="info-key">Emotion</span><span class="info-val"><span class="emotion-tag ' + emotionClass + '">' + a.emotionLabel + '</span></span></div>' +
+      '<div class="info-row"><span class="info-key">Action Band</span><span class="info-val"><span class="action-band ' + bandClass + '">' + a.bandLabel + '</span></span></div>' +
+      '<div class="info-row"><span class="info-key">Interested in</span><span class="info-val">' + a.interested + '</span></div>' +
+      '<div class="info-row"><span class="info-key">Trip</span><span class="info-val">' + a.trip + '</span></div>' +
+      '<div class="info-row"><span class="info-key">Status</span><span class="info-val" style="font-size:12px;color:#8888a8;">' + a.status + '</span></div>' +
+    '</div></div>' +
+    suggestedHtml + draftHtml + triggerHtml + lilyHtml;
+}
+
+function getTime() {
+  const n = new Date();
+  return String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0');
+}
+
+switchCase(0);
+</script>
+</body>
+</html>
